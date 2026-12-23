@@ -1,0 +1,199 @@
+@font-face {
+  font-family: "Jetendard";
+  src: url("./fonts/Jetendard-Regular.woff2") format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Jetendard";
+  src: url("./fonts/Jetendard-Bold.woff2") format("woff2");
+  font-weight: 700;
+}
+
+:root {
+  --bg: #14162b;
+  --card: #1f2340;
+  --line: #3a4070;
+  --ink: #f4f0e0;
+  --dim: #a3a8c9;
+  --mint: #5ef2c0;
+  --coral: #ff5a6e;
+  --shadow: #07080f;
+  color-scheme: dark;
+  font: 14px/1.5 "Jetendard", "Malgun Gothic", monospace;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  /* Faint dot grid. */
+  background: var(--bg) radial-gradient(#262a4d 1px, transparent 1px) 0 0 / 16px 16px;
+}
+
+.shell { height: 100%; display: flex; flex-direction: column; }
+.app { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 720px; margin: 0 auto; padding: 16px 20px 12px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Replaces the Windows title bar. */
+.titlebar { display: flex; align-items: center; height: 44px; padding-left: 16px; background: var(--shadow); border-bottom: 2px solid var(--line); user-select: none; }
+h1 { margin: 0; font-size: 16px; line-height: 1.2; }
+h1::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: var(--mint); }
+.titlebar p { flex: 1; align-self: stretch; display: flex; align-items: center; margin: 0; padding-left: 14px; font-size: 13px; color: var(--dim); }
+.titlebar button { width: 46px; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; display: grid; place-items: center; }
+.titlebar button.lang {
+  display: flex; width: auto; height: 26px; margin-right: 10px; padding: 0; font-size: 11px;
+  border: 2px solid var(--line); background: var(--card); color: var(--dim);
+}
+.titlebar button.lang span { padding: 0 7px; height: 100%; display: grid; place-items: center; }
+.titlebar button.lang span.on { background: var(--mint); color: var(--shadow); }
+.titlebar button.lang:hover:not(:disabled) { background: var(--card); border-color: var(--mint); color: var(--ink); }
+.titlebar button:hover:not(:disabled) { background: var(--line); }
+.titlebar button.close:hover:not(:disabled) { background: var(--coral); }
+.titlebar button:active:not(:disabled) { transform: none; }
+.titlebar button:focus-visible { outline-offset: -3px; }
+.titlebar svg { width: 10px; height: 10px; fill: var(--ink); shape-rendering: crispEdges; }
+
+.tools { display: flex; gap: 10px; padding-right: 4px; }
+input {
+  flex: 1; min-width: 0; font: inherit; color: var(--ink); padding: 8px 10px;
+  background: var(--shadow); border: 2px solid var(--line); border-radius: 0; outline: none;
+}
+input::placeholder { color: #666c91; }
+input:focus { border-color: var(--mint); }
+
+/* Flat button with a hard shadow; pressing pushes it into the shadow. */
+button {
+  font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; white-space: nowrap; padding: 8px 14px; border-radius: 0;
+  border: 2px solid var(--shadow); background: #3b4380; box-shadow: 4px 4px 0 var(--shadow);
+}
+button:hover:not(:disabled) { background: #4b55a3; }
+button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+button:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: none; }
+button:disabled { cursor: default; opacity: 0.45; }
+button[aria-pressed="true"] { background: var(--mint); color: var(--shadow); }
+button.clean { background: var(--mint); color: var(--shadow); }
+button.clean:hover:not(:disabled) { background: #8ff7d5; }
+button.danger, button.danger:hover:not(:disabled) { background: var(--coral); color: #fff; animation: shake 0.3s steps(2) infinite; }
+
+.panel { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 12px 6px 0; }
+.panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.empty { text-align: center; margin: 64px 0; font-size: 18px; color: var(--dim); }
+
+/* Two sections: dev servers on top, everything else behind a fold. */
+.panel h2 { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--dim); }
+.none { margin: 0; padding: 14px; text-align: center; color: var(--dim); border: 2px dashed var(--line); }
+button.fold {
+  width: 100%; margin: 14px 0 8px; padding: 6px 10px; text-align: left; font-size: 13px; font-weight: 400; color: var(--dim);
+  border: 0; border-top: 2px solid var(--line); background: none; box-shadow: none;
+}
+button.fold::before { content: "+ "; color: var(--mint); font-weight: 700; }
+button.fold[aria-expanded="true"]::before { content: "- "; }
+button.fold:hover:not(:disabled) { background: none; color: var(--ink); }
+button.fold:active:not(:disabled) { transform: none; }
+
+/* One card per running program. */
+.card {
+  position: relative; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 10px 14px 10px 10px;
+  background: var(--card); border: 2px solid var(--line);
+}
+.card:hover { border-color: var(--dim); }
+.monster { width: 44px; height: 44px; background: var(--shadow); }
+/* Idle monsters blink now and then, each at its own moment. */
+.monster.idle .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.5s steps(1) infinite; }
+.monster.scared { animation: shake 0.3s steps(2) infinite; }
+@keyframes blink {
+  0%, 95% { transform: scaleY(1); }
+  96%, 100% { transform: scaleY(0.1); }
+}
+.info { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.info p { margin: 0; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+/* The name keeps its room; the small details give way first. */
+.info b { font-size: 15px; flex: 0 1 auto; min-width: 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info small { font-size: 12px; color: var(--dim); flex: 1 10000 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.info em { font-style: normal; color: var(--coral); }
+
+/* Port numbers of the program. Coral edge: reachable from other devices. */
+.panel ul.chips { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.chips > li { padding: 1px 8px; font-size: 15px; font-weight: 700; color: var(--mint); background: var(--shadow); border-left: 3px solid var(--line); }
+.chips > li.public { border-left-color: var(--coral); }
+.chips > li.hit { background: var(--mint); color: var(--shadow); }
+.chips > li:has(.more) { padding: 0; border: 0; background: none; }
+button.more { padding: 1px 8px; font-size: 13px; border-width: 0; box-shadow: none; background: var(--line); }
+button.more:active:not(:disabled) { transform: none; }
+.card > .tag { padding: 0 8px; color: var(--dim); }
+.card.locked .chips > li { color: var(--dim); }
+
+/* Cleaning a program: the card cracks, bursts into pixel shards, then the gap closes. */
+.card.breaking { animation: crack 0.14s steps(3), collapse 0.2s 0.42s ease-in forwards; background: none; border-color: transparent; transition: background 0s 0.14s, border-color 0s 0.14s; }
+.card.breaking > :not(.shards) { animation: vanish 0.14s steps(1) forwards; }
+.shards { position: absolute; inset: 0; pointer-events: none; }
+.shards i {
+  position: absolute; left: var(--x); top: var(--y); width: var(--size); height: var(--size);
+  background: var(--dim); opacity: 0; animation: shard 0.4s 0.12s cubic-bezier(0.3, 0, 0.7, 1) forwards;
+}
+.shards i:nth-child(3n) { background: var(--mint); }
+.shards i:nth-child(4n + 1) { background: var(--ink); }
+@keyframes crack {
+  0% { transform: translateX(-3px); filter: brightness(1); }
+  50% { transform: translateX(3px); filter: brightness(1.8); }
+  100% { transform: translateX(0); filter: brightness(1); }
+}
+@keyframes vanish {
+  100% { opacity: 0; }
+}
+@keyframes shard {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  35% { opacity: 1; transform: translate(calc(var(--dx) * 0.6), var(--up)) rotate(calc(var(--spin) * 0.5)); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--down)) rotate(var(--spin)); }
+}
+@keyframes collapse {
+  0% { max-height: 80px; }
+  100% { max-height: 0; padding-block: 0; border-width: 0; margin-bottom: -8px; }
+}
+@keyframes shake {
+  0% { transform: translateX(-2px); }
+  100% { transform: translateX(2px); }
+}
+
+/* Just for fun: monsters play in the empty space on both sides of a wide window. */
+.playground { position: fixed; inset: 46px 0 0; z-index: 1; overflow: hidden; pointer-events: none; --lane: calc((100vw - 720px) / 2); --room: calc(var(--lane) - 80px); }
+/* Each monster walks back and forth across its side, with a small step bounce. */
+.player { position: absolute; bottom: 16px; pointer-events: auto; cursor: pointer; animation: walk var(--pace) var(--delay) ease-in-out infinite alternate; }
+.player.left { left: 18px; }
+.player.right { left: calc(50vw + 360px + 18px); }
+.player .hop, .player .leap { display: block; }
+.player .leap { transform-origin: bottom; }
+.player .monster { display: block; background: none; }
+.player .hop { animation: hop 0.36s steps(2) infinite alternate; }
+/* Hovering stops the walk so the name tag can be read. The click leap is started from
+   Playground.tsx on its own layer, so it never cuts off the walk. */
+.player:hover { animation-play-state: paused; z-index: 1; }
+.nametag {
+  position: absolute; bottom: calc(100% + 10px); padding: 2px 8px; white-space: nowrap; font-size: 12px; font-weight: 700;
+  color: var(--shadow); background: var(--ink); box-shadow: 3px 3px 0 var(--shadow); visibility: hidden;
+}
+.player.left .nametag { left: 0; }
+.player.right .nametag { right: 0; }
+.player:hover .nametag { visibility: visible; }
+@keyframes walk {
+  to { transform: translateX(var(--room)); }
+}
+@keyframes hop {
+  to { transform: translateY(-5px); }
+}
+/* Too narrow to play in. */
+@media (max-width: 980px) {
+  .playground { display: none; }
+}
+
+.status { margin: 0; min-height: 30px; padding: 6px 10px; background: var(--shadow); border-left: 4px solid var(--mint); }
+.status:empty { visibility: hidden; }
+
+.panel::-webkit-scrollbar { width: 12px; }
+.panel::-webkit-scrollbar-track { background: var(--shadow); }
+.panel::-webkit-scrollbar-thumb { background: var(--line); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card.breaking, .card.breaking > :not(.shards), button.danger, .monster.scared, .monster.idle .eyes, .player, .player .hop { animation: none; }
+  .shards { display: none; }
+  .card.breaking { opacity: 0.3; }
+}
